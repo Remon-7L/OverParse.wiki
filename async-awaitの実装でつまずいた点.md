@@ -3,3 +3,44 @@
 
 [async/await C#](https://www.google.com/search?q=async/await+C%23)でググりながらやっていってC#初心者がつまずいた点を書いていきます。　尚、未だに完全に理解した訳ではないので間違っている部分もあるかもしれません...
 
+## awaitをどこにつければ良いか分からない
+解説記事等では既存の非同期処理対応メソッドにawaitをつけていましたが、今回ネットワークやらファイルI/Oやら関係なく同期的な処理を非同期にしたかっただけな為、awaitをどこにつければ良いか分かりませんでした。
+結局、この問題は**既に完了したタスクを待つ**という方法で解決しました(これで大丈夫なのかどうかは知らない...)
+
+```cs
+private async Task MethodAsync()
+{
+    //awaitを付けられない処理を書く
+    //最後に
+    await Task.CompletedTask;
+}
+```
+
+こうやって作ったメソッドはawaitで終わるのを待つことができます(この辺りは理解していた)
+
+```cs
+private async Task MainWindow()
+{
+    //何かしらの処理
+    await MethodAsync(); //MethodAsyncを誰かに任せて、自分はUIを担当する(?)
+    //なんてろ〜〜
+}
+```
+
+メソッドに名前をつけて後で終わっていなかったら待つこともできます
+
+```cs
+private async Task MainWindow()
+{
+    Task SeparateTask = MethodAsync(); //開始だけしておく
+    //何かしらの処理
+    //何かしらの処理
+    await Task.WhenAll(SeparateTask); //ここで待つ(終わっていたら待ち時間なし(?))
+    Task SeparateTask2 = Method2Async();
+    Task SeparateTask3 = Method3Async(); //複数扱うこともできる
+    //何かしらの処理
+    await Task.WhenAll(SeparateTask2,SeparateTask3); //2つのタスクを終わっていなかったら待つ
+}
+```
+
+重要なのはawaitという単語で既に待っているという点です。　他のサイトでもあるようにTask.Runはまず使いません。
